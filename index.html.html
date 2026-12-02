@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Всевеликий | Разработка Telegram-ботов</title>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=Montserrat:wght@300;400;600&display=swap" rel="stylesheet"/>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+    :root { --gold: #f0c060; --dark: #0a0a0f; --purple: #6c3fc5; --pink: #e040a0; --blue: #3a7bd5; }
+    html { scroll-behavior: smooth; }
+    body { font-family: 'Montserrat', sans-serif; background: var(--dark); color: #fff; overflow-x: hidden; }
+
+    #stars-canvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+
+    /* ───── NAV ───── */
+    nav { position: fixed; top: 0; left: 0; right: 0; z-index: 100; display: flex; justify-content: space-between; align-items: center; padding: 20px 60px; background: rgba(10,10,15,0.6); backdrop-filter: blur(16px); border-bottom: 1px solid rgba(255,255,255,0.07); }
+    .nav-logo { font-family: 'Playfair Display', serif; font-size: 1.6rem; font-weight: 900; background: linear-gradient(90deg, var(--gold), var(--pink)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; letter-spacing: 2px; }
+    .nav-links { display: flex; gap: 36px; list-style: none; }
+    .nav-links a { text-decoration: none; color: rgba(255,255,255,0.7); font-size: 0.85rem; font-weight: 600; letter-spacing: 1.5px; text-transform: uppercase; transition: color .3s; }
+    .nav-links a:hover { color: var(--gold); }
+
+    /* ───── HERO ───── */
+    .hero { position: relative; z-index: 1; min-height: 100vh; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding: 120px 24px 60px; }
+    .hero-badge { display: inline-block; padding: 6px 20px; border: 1px solid rgba(240,192,96,0.4); border-radius: 50px; font-size: 0.75rem; letter-spacing: 3px; text-transform: uppercase; color: var(--gold); margin-bottom: 28px; animation: fadeUp .8s ease both; }
+    .hero h1 { font-family: 'Playfair Display', serif; font-size: clamp(2.5rem, 7vw, 6rem); font-weight: 900; line-height: 1.1; margin-bottom: 28px; animation: fadeUp .9s ease .1s both; }
+    .hero h1 span { background: linear-gradient(135deg, var(--gold) 0%, var(--pink) 50%, var(--purple) 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .hero p { max-width: 560px; font-size: 1.05rem; line-height: 1.8; color: rgba(255,255,255,0.6); margin-bottom: 48px; animation: fadeUp 1s ease .2s both; }
+    
+    .hero-btns { display: flex; gap: 18px; flex-wrap: wrap; justify-content: center; animation: fadeUp 1s ease .3s both; }
+    .btn-primary { padding: 16px 42px; border-radius: 50px; border: none; cursor: pointer; font-family: 'Montserrat', sans-serif; font-size: 0.9rem; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; background: linear-gradient(135deg, var(--purple), var(--pink)); color: #fff; box-shadow: 0 8px 40px rgba(108,63,197,0.5); transition: transform .3s, box-shadow .3s; display: inline-block; text-decoration: none;}
+    .btn-primary:hover { transform: translateY(-3px); box-shadow: 0 16px 50px rgba(224,64,160,0.5); }
+    .btn-outline { padding: 16px 42px; border-radius: 50px; border: 1px solid rgba(255,255,255,0.25); cursor: pointer; font-family: 'Montserrat', sans-serif; font-size: 0.9rem; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; background: transparent; color: #fff; transition: border-color .3s, background .3s; }
+    .btn-outline:hover { border-color: var(--gold); background: rgba(240,192,96,0.08); }
+
+    section { position: relative; z-index: 1; padding: 100px 60px; }
+    .section-label { display: block; font-size: 0.72rem; letter-spacing: 4px; text-transform: uppercase; color: var(--gold); margin-bottom: 14px; }
+    .section-title { font-family: 'Playfair Display', serif; font-size: clamp(2rem, 4vw, 3.5rem); font-weight: 700; line-height: 1.2; margin-bottom: 20px; }
+    
+    /* ───── PORTFOLIO ───── */
+    .portfolio { background: rgba(255,255,255,0.015); border-top: 1px solid rgba(255,255,255,0.05); border-bottom: 1px solid rgba(255,255,255,0.05); }
+    .portfolio-header { text-align: center; margin-bottom: 70px; }
+    .cards-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 28px; max-width: 1200px; margin: 0 auto; }
+    
+    .project-card { 
+      padding: 30px; border-radius: 20px; border: 1px solid rgba(255,255,255,0.08); background: rgba(255,255,255,0.03); 
+      backdrop-filter: blur(10px); transition: transform .4s, border-color .4s; display: flex; flex-direction: column;
+    }
+    .project-card:hover { transform: translateY(-8px); border-color: rgba(240,192,96,0.4); }
+    .project-img { width: 100%; height: 180px; border-radius: 12px; background: #1a1a24; margin-bottom: 20px; display: flex; align-items: center; justify-content: center; font-size: 3rem; border: 1px solid rgba(255,255,255,0.05); }
+    .project-card h3 { font-family: 'Playfair Display', serif; font-size: 1.4rem; margin-bottom: 10px; }
+    .project-card p { color: rgba(255,255,255,0.5); font-size: 0.9rem; line-height: 1.6; margin-bottom: 20px; flex-grow: 1; }
+    .project-tags { display: flex; gap: 8px; flex-wrap: wrap; }
+    .tag { font-size: 0.7rem; padding: 4px 10px; background: rgba(108,63,197,0.2); color: #b49df0; border-radius: 20px; letter-spacing: 1px; text-transform: uppercase; }
+
+    /* ───── ФОРМА ───── */
+    .contact-section { text-align: center; max-width: 600px; margin: 0 auto; background: rgba(255,255,255,0.02); padding: 40px; border-radius: 24px; border: 1px solid rgba(255,255,255,0.08); }
+    .form-group { margin-bottom: 20px; text-align: left; }
+    .form-group label { display: block; margin-bottom: 8px; color: rgba(255,255,255,0.6); font-size: 0.9rem; }
+    .form-group input, .form-group textarea { width: 100%; padding: 15px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.1); background: rgba(0,0,0,0.3); color: #fff; font-family: 'Montserrat', sans-serif; outline: none; transition: border-color 0.3s; }
+    .form-group input:focus, .form-group textarea:focus { border-color: var(--gold); }
+    .form-group textarea { height: 100px; resize: none; }
+
+    footer { position: relative; z-index: 1; border-top: 1px solid rgba(255,255,255,0.07); padding: 40px 60px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 20px; }
+    footer p { color: rgba(255,255,255,0.3); font-size: 0.8rem; }
+
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+    @media(max-width: 768px) { nav { padding: 18px 24px; } section { padding: 70px 24px; } .contact-section { padding: 20px; } }
+  </style>
+</head>
+<body>
+
+<canvas id="stars-canvas"></canvas>
+
+<nav>
+  <div class="nav-logo">ВСЕВЕЛИКИЙ</div>
+  <ul class="nav-links">
+    <li><a href="#portfolio">Работы</a></li>
+    <li><a href="#contact">Заказать</a></li>
+  </ul>
+</nav>
+
+<section class="hero">
+  <div class="hero-badge">✦ Разработка под ключ</div>
+  <h1>Боты, которые <span>продают</span></h1>
+  <p id="greeting">Привет! Меня зовут Всевеликий. Я делаю Telegram-ботов, Mini Apps и сайты, которые приносят прибыль.</p>
+  <div class="hero-btns">
+    <a href="#portfolio" class="btn-primary">Смотреть работы</a>
+    <a href="#contact" class="btn-outline">Заказать проект</a>
+  </div>
+</section>
+
+<section class="portfolio" id="portfolio">
+  <div class="portfolio-header">
+    <span class="section-label">Портфолио</span>
+    <h2 class="section-title">Мои последние работы</h2>
+  </div>
+  
+  <div class="cards-grid">
+    <!-- Проект 1 -->
+    <div class="project-card">
+      <div class="project-img">🤖</div>
+      <h3>StarShop Bot</h3>
+      <p>Многофункциональный бот-магазин с корзиной, системой отзывов и рулеткой для заработка звезд. Внутри — Mini App.</p>
+      <div class="project-tags">
+        <span class="tag">Python</span>
+        <span class="tag">Aiogram</span>
+        <span class="tag">SQLite</span>
+      </div>
+    </div>
+
+    <!-- Проект 2 -->
+    <div class="project-card">
+      <div class="project-img">🎰</div>
+      <h3>Roulette Mini App</h3>
+      <p>Встроенное приложение с плавной анимацией рулетки, процентами выигрыша и отправкой результатов прямо в бота.</p>
+      <div class="project-tags">
+        <span class="tag">HTML/CSS</span>
+        <span class="tag">JavaScript</span>
+        <span class="tag">Telegram API</span>
+      </div>
+    </div>
+
+    <!-- Проект 3 -->
+    <div class="project-card">
+      <div class="project-img">🌐</div>
+      <h3>Landing Page</h3>
+      <p>Адаптивный лендинг с красивой анимацией, падающими звездами и отправкой заявок прямо в Телеграм.</p>
+      <div class="project-tags">
+        <span class="tag">HTML5</span>
+        <span class="tag">CSS3</span>
+        <span class="tag">Canvas</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="contact">
+  <div class="contact-section">
+    <span class="section-label">Связаться</span>
+    <h2 class="section-title">Готов обсудить проект</h2>
+    <p style="color: rgba(255,255,255,0.5); margin-bottom: 30px;">Заполни форму, и я свяжусь с тобой в течение часа.</p>
+    
+    <form id="leadForm">
+      <div class="form-group">
+        <label>Твое имя</label>
+        <input type="text" id="name" placeholder="Иван" required>
+      </div>
+      <div class="form-group">
+        <label>Telegram (@username)</label>
+        <input type="text" id="username" placeholder="@username" required>
+      </div>
+      <div class="form-group">
+        <label>Что нужно сделать?</label>
+        <textarea id="message" placeholder="Хочу бота для продажи кроссовок..." required></textarea>
+      </div>
+      <button type="submit" class="btn-primary" style="width: 100%;">Отправить заявку</button>
+    </form>
+    <div id="status" style="margin-top: 15px; font-weight: bold;"></div>
+  </div>
+</section>
+
+<footer>
+  <div class="nav-logo">ВСЕВЕЛИКИЙ</div>
+  <p>© 2026. Разработка Telegram-ботов.</p>
+</footer>
+
+<script>
+  // --- ИНТЕГРАЦИЯ С TELEGRAM ---
+  Telegram.WebApp.ready();
+  Telegram.WebApp.expand();
+  const tgUser = Telegram.WebApp.initDataUnsafe?.user;
+  if (tgUser) {
+    document.getElementById('greeting').innerText = `Привет, ${tgUser.first_name}! Меня зовут Всевеликий. Я делаю Telegram-ботов, Mini Apps и сайты, которые приносят прибыль.`;
+  }
+
+  // --- ОТПРАВКА ФОРМЫ ---
+  const BOT_TOKEN = '8809105054:AAHe9vxdWtWu0jepOevvOf45R-9ho_xnvjw'; // ВСТАВЬ СЮДА ТОКЕН
+  const CHAT_ID = '5666887627'; // Твой цифровой ID
+
+  document.getElementById('leadForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    const status = document.getElementById('status');
+    status.innerText = 'Отправка...';
+    status.style.color = '#f0c060';
+
+    const name = document.getElementById('name').value;
+    let username = document.getElementById('username').value;
+    if (!username.startsWith('@')) username = '@' + username;
+    const message = document.getElementById('message').value;
+
+    const text = `🔥 НОВАЯ ЗАЯВКА С САЙТА!\n\n👤 Имя: ${name}\n📱 Telegram: ${username}\n📝 Задача: ${message}`;
+
+    fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ chat_id: CHAT_ID, text: text })
+    })
+    .then(res => res.json())
+    .then(data => {
+      if (data.ok) {
+        status.innerText = '✅ Заявка отправлена! Я свяжусь с тобой.';
+        status.style.color = '#10b981';
+        document.getElementById('leadForm').reset();
+      } else {
+        status.innerText = '❌ Ошибка: ' + data.description;
+        status.style.color = '#f43f5e';
+      }
+    })
+    .catch(err => {
+      status.innerText = '❌ Ошибка сети. Проверь токен.';
+      status.style.color = '#f43f5e';
+    });
+  });
+
+  // --- ЗВЕЗДЫ НА ФОНЕ ---
+  const canvas = document.getElementById('stars-canvas');
+  const ctx = canvas.getContext('2d');
+  let stars = [];
+  function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+  function initStars() {
+    stars = [];
+    for (let i = 0; i < 220; i++) {
+      stars.push({ x: Math.random() * canvas.width, y: Math.random() * canvas.height, r: Math.random() * 1.5 + 0.2, a: Math.random(), da: (Math.random() - 0.5) * 0.008, dx: (Math.random() - 0.5) * 0.15, dy: (Math.random() - 0.5) * 0.15 });
+    }
+  }
+  function drawStars() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    stars.forEach(s => {
+      s.a += s.da; if (s.a > 1 || s.a < 0) s.da *= -1;
+      s.x += s.dx; s.y += s.dy;
+      if (s.x < 0) s.x = canvas.width; if (s.x > canvas.width) s.x = 0;
+      if (s.y < 0) s.y = canvas.height; if (s.y > canvas.height) s.y = 0;
+      ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fillStyle = `rgba(255,255,255,${s.a})`; ctx.fill();
+    });
+    requestAnimationFrame(drawStars);
+  }
+  resize(); initStars(); drawStars();
+  window.addEventListener('resize', () => { resize(); initStars(); });
+  // --- ОТПРАВКА ФОРМЫ (ЧЕРЕЗ ПЕРЕХОД В ТЕЛЕГРАМ) ---
+  const YOUR_TG_USERNAME = 'rawgw'; // Твой юзернейм БЕЗ собаки (@)
+
+  document.getElementById('leadForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    const status = document.getElementById('status');
+    
+    const name = document.getElementById('name').value;
+    let username = document.getElementById('username').value;
+    if (!username.startsWith('@')) username = '@' + username;
+    const message = document.getElementById('message').value;
+
+    // Формируем текст заявки
+    const text = `🔥 НОВАЯ ЗАЯВКА С САЙТА!\n\n👤 Имя: ${name}\n📱 Telegram: ${username}\n📝 Задача: ${message}`;
+    
+    // Кодируем текст для ссылки
+    const encodedText = encodeURIComponent(text);
+    
+    // Ссылка на твой Телеграм
+    const tgUrl = `https://t.me/${YOUR_TG_USERNAME}?text=${encodedText}`;
+
+    // Открываем Телеграм в новой вкладке/приложении
+    window.open(tgUrl, '_blank');
+    
+    status.innerText = '✅ Открываем Телеграм для отправки...';
+    status.style.color = '#10b981';
+    
+    // Очищаем форму
+    document.getElementById('leadForm').reset();
+  });
